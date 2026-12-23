@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tarjimpi — ترجمة فورية على Pi</title>
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+  <script>
+    Pi.init({ version: "2.0", sandbox: true });
+  </script>
+  <style>
+    body { font-family: Tahoma, Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+    .card { max-width: 520px; margin: 0 auto; background: #1e293b; border-radius: 16px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+    h1 { margin: 0 0 6px; font-size: 24px; color: #fbbf24; }
+    .meta { font-size: 13px; color: #cbd5e1; margin-bottom: 14px; }
+    button { width: 100%; padding: 12px; border: 0; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+    #loginBtn { background: #7c3aed; color: #fff; }
+    #subscribeBtn { background: #f59e0b; color: #111827; }
+    #subscribeBtn:disabled { opacity: .5; cursor: not-allowed; }
+    textarea { width: 100%; box-sizing: border-box; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; padding: 12px; margin-top: 12px; }
+    #translateBtn { background: #10b981; color: #06281e; }
+    #status, #resultBox { margin-top: 12px; background: #0f172a; border-radius: 10px; padding: 12px; white-space: pre-wrap; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Tarjimpi</h1>
+    <div class="meta">alhagery.pi • Tarjimpi Pro (#668) • 1 Test-Pi/شهر (تجربة 3 أيام)</div>
+    <div id="status">جاهز — افتح داخل Pi Browser.</div>
+    <button id="loginBtn">تسجيل الدخول عبر Pi</button>
+    <button id="subscribeBtn" disabled>تفعيل Tarjimpi Pro (3 أيام مجانية)</button>
+
+    <div id="translatorBox" style="display:none;">
+      <textarea id="sourceText" rows="4" placeholder="اكتب النص للترجمة..."></textarea>
+      <button id="translateBtn">ترجمة فورية</button>
+      <div id="resultBox">النتيجة ستظهر هنا...</div>
+    </div>
+  </div>
+
+  <script>
+    const TARJIMPI = {
+      serviceId: 668,
+      merchantWallet: "GAYMVX5PSLNULO7DVXFXAU65ZV7YM3WIUKFEF56IWY7SJYMZLJWPSWB7",
+      planName: "Tarjimpi Pro",
+      trialDays: 3
+    };
+
+    let currentUser = null;
+    const statusEl = document.getElementById("status");
+    const loginBtn = document.getElementById("loginBtn");
+    const subscribeBtn = document.getElementById("subscribeBtn");
+    const translatorBox = document.getElementById("translatorBox");
+
+    function onIncompletePaymentFound(payment) {
+      statusEl.textContent = "معاملة سابقة غير مكتملة: " + (payment.identifier || "");
+    }
+
+    loginBtn.addEventListener("click", async () => {
+      try {
+        statusEl.textContent = "جاري المصادقة...";
+        const auth = await Pi.authenticate(["username", "payments"], onIncompletePaymentFound);
+        currentUser = auth.user;
+        statusEl.textContent = "مرحباً @" + currentUser.username;
+        subscribeBtn.disabled = false;
+      } catch (e) {
+        statusEl.textContent = "تعذر الدخول. افتح الرابط داخل Pi Browser.";
+      }
+    });
+
+    subscribeBtn.addEventListener("click", () => {
+      if (!currentUser) return;
+      statusEl.textContent = "خدمة الاشتراك #" + TARJIMPI.serviceId + " مرتبطة — تم فتح واجهة الترجمة التجريبية.";
+      translatorBox.style.display = "block";
+    });
+
+    document.getElementById("translateBtn").addEventListener("click", () => {
+      const txt = document.getElementById("sourceText").value.trim();
+      document.getElementById("resultBox").textContent = txt
+        ? "مسودة ترجمة: " + txt
+        : "أدخل نصاً أولاً.";
+    });
+  </script>
+</body>
+</html>
